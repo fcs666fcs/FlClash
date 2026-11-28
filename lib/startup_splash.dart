@@ -71,23 +71,10 @@ class SplashContent extends StatelessWidget {
                       '中华人民共和国网安部特供',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: const Color(0xFFFFFFFF),
+                        color: const Color(0xFFFF0000),
                         fontSize: textSize,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.5,
-                      ),
-                    ),
-
-                    const SizedBox(height: 13),
-
-                    // 非官方说明
-                    const Text(
-                      '民间恶搞 · 非官方版本',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Color(0xFF888A96),
-                        fontSize: 11,
-                        letterSpacing: 2,
                       ),
                     ),
                   ],
