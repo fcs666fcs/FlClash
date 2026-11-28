@@ -12,145 +12,91 @@ class StartupSplash extends StatelessWidget {
       textDirection: TextDirection.ltr,
       child: ColoredBox(
         color: Color(0xFF101116),
-        child: Center(
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CustomPaint(
-                  size: Size(240, 160),
-                  painter: ChineseFlagPainter(),
-                ),
-
-                SizedBox(height: 30),
-
-                Text(
-                  '中华人民共和国网安部特供',
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: Color(0xFFFFFFFF),
-                    fontSize: 19,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-
-                SizedBox(height: 12),
-
-                Text(
-                  '政府授权',
-                  style: TextStyle(
-                    color: Color(0xFF888A96),
-                    fontSize: 11,
-                    letterSpacing: 2,
-                  ),
-                ),
-              ],
-            ),
-          ),
+        child: SafeArea(
+          child: SplashContent(),
         ),
       ),
     );
   }
 }
 
-class ChineseFlagPainter extends CustomPainter {
-  const ChineseFlagPainter();
+class SplashContent extends StatelessWidget {
+  const SplashContent({super.key});
 
   @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 根据屏幕尺寸动态计算图片大小
+        final imageSize = math.min(
+          math.min(
+            constraints.maxWidth * 0.84,
+            constraints.maxHeight * 0.50,
+          ),
+          420.0,
+        );
 
-    canvas.scale(
-      size.width / 300,
-      size.height / 200,
+        final textSize = (constraints.maxWidth * 0.045)
+            .clamp(14.0, 20.0)
+            .toDouble();
+
+        return SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: constraints.maxHeight,
+            ),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 24,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // 国徽图片：保持原始比例，不裁切
+                    Image.asset(
+                      'assets/images/national_emblem.png',
+                      width: imageSize,
+                      height: imageSize,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.high,
+                    ),
+
+                    const SizedBox(height: 26),
+
+                    // 主标题
+                    Text(
+                      '中华人民共和国网安部特供',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: const Color(0xFFFFFFFF),
+                        fontSize: textSize,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+
+                    const SizedBox(height: 13),
+
+                    // 非官方说明
+                    const Text(
+                      '民间恶搞 · 非官方版本',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Color(0xFF888A96),
+                        fontSize: 11,
+                        letterSpacing: 2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
-
-    // 红色旗面
-    final redPaint = Paint()
-      ..color = const Color(0xFFDE2910);
-
-    canvas.drawRect(
-      const Rect.fromLTWH(0, 0, 300, 200),
-      redPaint,
-    );
-
-    const yellow = Color(0xFFFFDE00);
-
-    // 大五角星
-    _drawStar(
-      canvas,
-      const Offset(50, 50),
-      30,
-      yellow,
-      -math.pi / 2,
-    );
-
-    // 四颗小五角星，星尖朝向大星
-    const smallStars = [
-      Offset(100, 20),
-      Offset(120, 40),
-      Offset(120, 70),
-      Offset(100, 90),
-    ];
-
-    for (final center in smallStars) {
-      final angle = math.atan2(
-        50 - center.dy,
-        50 - center.dx,
-      );
-
-      _drawStar(
-        canvas,
-        center,
-        10,
-        yellow,
-        angle,
-      );
-    }
-
-    canvas.restore();
-  }
-
-  void _drawStar(
-    Canvas canvas,
-    Offset center,
-    double radius,
-    Color color,
-    double startAngle,
-  ) {
-    final path = Path();
-
-    for (int i = 0; i < 10; i++) {
-      final currentRadius =
-          i.isEven ? radius : radius * 0.38;
-
-      final angle = startAngle + i * math.pi / 5;
-
-      final point = Offset(
-        center.dx + math.cos(angle) * currentRadius,
-        center.dy + math.sin(angle) * currentRadius,
-      );
-
-      if (i == 0) {
-        path.moveTo(point.dx, point.dy);
-      } else {
-        path.lineTo(point.dx, point.dy);
-      }
-    }
-
-    path.close();
-
-    canvas.drawPath(
-      path,
-      Paint()..color = color,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant ChineseFlagPainter oldDelegate) {
-    return false;
   }
 }
