@@ -1,3 +1,4 @@
+
 import 'dart:async';
 import 'dart:io';
 
@@ -14,16 +15,20 @@ import 'common/app_data.dart';
 import 'common/common.dart';
 import 'common/preferences_store.dart';
 import 'common/window.dart';
+import 'startup_splash.dart';
 
 void main() {
   runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
+
       if (Platform.isWindows || Platform.isLinux) {
-        SharedPreferencesStorePlatform.instance = AtomicFilePreferencesStore(
+        SharedPreferencesStorePlatform.instance =
+            AtomicFilePreferencesStore(
           appPath.sharedPreferencesPath,
         );
       }
+
       FlutterError.onError = (details) {
         Future.microtask(() {
           commonPrint.log(
@@ -32,35 +37,93 @@ void main() {
           );
         });
       };
-      try {
-        await RustLib.init();
-        final version = await system.init();
-        final container = await bootstrap.init(version);
-        await FlClashHttpOverrides.trustCoreRoots();
-        HttpOverrides.global = FlClashHttpOverrides(container);
-        request.attach(container.read);
-        runApp(
-          UncontrolledProviderScope(
-            container: container,
-            child: const Application(),
-          ),
-        );
-      } catch (e, s) {
-        runApp(initFailureApp(e, s));
-        unawaited(window?.showInitFailure(onExit: _exitAfterInitFailure));
-      }
+
+      runApp(const StartupApp());
     },
     (error, stack) {
       FlutterError.reportError(
-        FlutterErrorDetails(exception: error, stack: stack),
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+        ),
       );
     },
   );
 }
 
+class StartupApp extends StatefulWidget {
+  const StartupApp({super.key});
+
+  @override
+  State<StartupApp> createState() => _StartupAppState();
+}
+
+class _StartupAppState extends State<StartupApp> {
+  Widget? _readyApp;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_initialize());
+  }
+
+  Future<void> _initialize() async {
+    final minimumSplash = Future<void>.delayed(
+      const Duration(milliseconds: 900),
+    );
+
+    try {
+      await RustLib.init();
+
+      final version = await system.init();
+      final container = await bootstrap.init(version);
+
+      await FlClashHttpOverrides.trustCoreRoots();
+
+      HttpOverrides.global = FlClashHttpOverrides(container);
+
+      request.attach(container.read);
+
+      await minimumSplash;
+
+      if (!mounted) return;
+
+      setState(() {
+        _readyApp = UncontrolledProviderScope(
+          container: container,
+          child: const Application(),
+        );
+      });
+    } catch (e, s) {
+      await minimumSplash;
+
+      if (!mounted) return;
+
+      setState(() {
+        _readyApp = initFailureApp(e, s);
+      });
+
+      unawaited(
+        window?.showInitFailure(
+          onExit: _exitAfterInitFailure,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _readyApp ?? const StartupSplash();
+  }
+}
+
 @visibleForTesting
 Widget initFailureApp(Object error, StackTrace stack) {
-  commonPrint.log('Startup failed: $error\n$stack', logLevel: LogLevel.error);
+  commonPrint.log(
+    'Startup failed: $error\n$stack',
+    logLevel: LogLevel.error,
+  );
+
   return InitErrorApp(
     error: error,
     stack: stack,
